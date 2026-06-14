@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Hungry Chivas</title>
+<meta name="description" content="Calculadora de alimentação pós-operatória para o Chivas">
+<meta name="theme-color" content="#0F0F0F">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Hungry Chivas">
+<!-- manifest injetado via JS como blob -->
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap');
+
+:root {
+  --ink:     #0F0F0F;
+  --chalk:   #F8F8F6;
+  --gold:    #C8A435;
+  --goldL:   #FDF6DC;
+  --card:    #FFFFFF;
+  --s2:      #F3F3F1;
+  --s3:      #E6E6E2;
+  --muted:   #7A7A72;
+  --border:  #DEDDD8;
+  --green:   #3A7A52;
+  --greenL:  #E0F0E8;
+  --red:     #B83A24;
+  --redL:    #FDEAE5;
+  --amber:   #A06820;
+  --amberL:  #FDF4DC;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  font-family: 'DM Sans', sans-serif;
+  background: var(--chalk);
+  color: var(--ink);
+  -webkit-text-size-adjust: 100%;
+}
+
+/* ── INSTALL BANNER ── */
+#install-banner {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 999;
+  background: var(--gold);
+  color: var(--ink);
+  padding: 10px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  box-shadow: 0 2px 8px rgba(0,0,0,.2);
+}
+#install-banner.show { display: flex; }
+#install-banner button {
+  background: var(--ink); color: var(--gold);
+  border: none; border-radius: 6px;
+  padding: 6px 12px; font-size: 12px; font-weight: 700;
+  cursor: pointer; white-space: nowrap;
+  font-family: 'DM Sans', sans-serif;
+}
+#install-banner .dismiss {
+  background: transparent; color: var(--ink);
+  font-size: 18px; padding: 0 4px; font-weight: 400;
+}
+
+/* ── OFFLINE TOAST ── */
+#offline-toast {
+  display: none;
+  position: fixed;
+  bottom: 80px; left: 50%; transform: translateX(-50%);
+  z-index: 999;
+  background: #333; color: #fff;
+  font-size: 12px; padding: 8px 16px;
+  border-radius: 20px; white-space: nowrap;
+  box-shadow: 0 2px 10px rgba(0,0,0,.3);
+}
+#offline-toast.show { display: block; }
+
+/* ── MANCHAS SVG background ── */
+#main {
+  position: fixed;
+  top: 0; bottom: 0; left: 0; right: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  background-color: #F0F0EE;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='500'%3E%3Cellipse cx='60' cy='55' rx='80' ry='65' fill='%230F0F0F' opacity='0.07' transform='rotate(-15 60 55)'/%3E%3Cellipse cx='340' cy='30' rx='95' ry='55' fill='%230F0F0F' opacity='0.06' transform='rotate(20 340 30)'/%3E%3Cellipse cx='30' cy='200' rx='55' ry='90' fill='%230F0F0F' opacity='0.05' transform='rotate(-8 30 200)'/%3E%3Cellipse cx='380' cy='220' rx='70' ry='50' fill='%230F0F0F' opacity='0.065' transform='rotate(12 380 220)'/%3E%3Cellipse cx='90' cy='420' rx='110' ry='75' fill='%230F0F0F' opacity='0.07' transform='rotate(-20 90 420)'/%3E%3Cellipse cx='360' cy='460' rx='80' ry='60' fill='%230F0F0F' opacity='0.06' transform='rotate(10 360 460)'/%3E%3Cellipse cx='200' cy='280' rx='60' ry='45' fill='%23FFFFFF' opacity='0.5'/%3E%3Cellipse cx='150' cy='390' rx='28' ry='18' fill='%23FFFFFF' opacity='0.45' transform='rotate(-10 150 390)'/%3E%3Cellipse cx='270' cy='130' rx='35' ry='25' fill='%230F0F0F' opacity='0.04' transform='rotate(30 270 130)'/%3E%3Cellipse cx='200' cy='70' rx='20' ry='30' fill='%230F0F0F' opacity='0.04' transform='rotate(-5 200 70)'/%3E%3C/svg%3E");
+  background-size: 400px 500px;
+}
+
+.main-inner {
+  max-width: 460px;
+  margin: 0 auto;
+  padding: 16px 14px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ── HEADER ── */
+#header {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 100;
+  background: var(--ink);
+  padding: env(safe-area-inset-top, 0) 0 0;
+  box-shadow: 0 2px 12px rgba(0,0,0,.25);
+}
+
+.header-inner {
+  display: flex; align-items: center;
+  justify-content: space-between;
+  padding: 12px 18px 10px; gap: 12px;
+}
+
+.header-brand { display: flex; align-items: center; gap: 10px; }
+.chivas-mark {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: var(--ink); border: 2px solid rgba(255,255,255,.15);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; font-size: 20px; line-height: 1;
+}
+.header-brand-text h1 {
+  font-family: 'DM Serif Display', serif;
+  font-size: 17px; color: var(--chalk);
+  line-height: 1; margin-bottom: 1px;
+}
+.header-brand-text p { font-size: 10px; color: rgba(255,255,255,.45); }
+
+.header-meta { text-align: right; flex-shrink: 0; }
+.header-meta .kcal-num {
+  font-family: 'DM Serif Display', serif;
+  font-size: 26px; color: var(--gold); line-height: 1;
+}
+.header-meta .kcal-lbl {
+  font-size: 9px; color: rgba(255,255,255,.45);
+  letter-spacing: .07em; text-transform: uppercase;
+}
+
+.prog-strip { padding: 0 18px 11px; }
+.prog-labels { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 5px; }
+.prog-labels .eaten { font-weight: 600; color: var(--chalk); }
+.prog-labels .rem   { color: rgba(255,255,255,.5); }
+.bar-track { height: 5px; background: rgba(255,255,255,.12); border-radius: 99px; overflow: hidden; }
+.bar-fill {
+  height: 100%; border-radius: 99px; width: 0%;
+  transition: width .4s ease, background .3s;
+  background: linear-gradient(90deg, var(--gold), #E8C860);
+}
+.bar-fill.near { background: linear-gradient(90deg, var(--amber), #D4A840); }
+.bar-fill.over { background: var(--red); }
+
+/* ── FOOTER ── */
+#footer {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  z-index: 100;
+  background: var(--ink);
+  border-top: 1px solid rgba(255,255,255,.1);
+  box-shadow: 0 -3px 20px rgba(0,0,0,.3);
+  padding-bottom: env(safe-area-inset-bottom, 0);
+}
+
+.footer-result { padding: 11px 16px 0; }
+
+.result-title {
+  font-size: 10px; font-weight: 700; letter-spacing: .1em;
+  text-transform: uppercase; margin-bottom: 6px;
+  color: rgba(255,255,255,.4);
+}
+.result-title.ok    { color: #5EC88A; }
+.result-title.amber { color: var(--gold); }
+.result-title.red   { color: #E86050; }
+
+.result-msg { font-size: 12px; color: rgba(255,255,255,.5); padding-bottom: 10px; line-height: 1.4; }
+
+.comp-list { display: flex; flex-direction: column; gap: 4px; }
+.comp-item {
+  display: flex; align-items: center; justify-content: space-between;
+  background: rgba(255,255,255,.08);
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 8px; padding: 7px 11px;
+}
+.comp-item.amber { background: rgba(200,164,53,.12); border-color: rgba(200,164,53,.2); }
+.comp-item.red   { background: rgba(184,58,36,.15); border-color: rgba(184,58,36,.2); }
+
+.comp-left { display: flex; align-items: center; gap: 7px; min-width: 0; flex: 1; }
+.comp-emoji { font-size: 15px; flex-shrink: 0; }
+.comp-name { font-size: 12px; font-weight: 600; color: var(--chalk); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.comp-right { text-align: right; flex-shrink: 0; margin-left: 10px; }
+.comp-g { font-family: 'DM Serif Display', serif; font-size: 17px; line-height: 1; color: var(--gold); }
+.comp-g .gu { font-family: 'DM Sans', sans-serif; font-size: 10px; color: rgba(255,255,255,.4); }
+.comp-sub { font-size: 9px; color: rgba(255,255,255,.4); }
+.comp-or { font-size: 10px; color: rgba(255,255,255,.3); text-align: center; }
+
+.footer-actions { display: flex; gap: 8px; padding: 8px 16px 10px; }
+.btn {
+  flex: 1; padding: 9px 8px;
+  border: 1px solid rgba(255,255,255,.15);
+  background: rgba(255,255,255,.06);
+  border-radius: 8px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 12px; font-weight: 500;
+  color: rgba(255,255,255,.5); cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: all .15s;
+}
+.btn:active { border-color: var(--gold); color: var(--gold); background: rgba(200,164,53,.1); }
+
+/* ── SECTION / CARD ── */
+.sec-lbl {
+  font-size: 10px; font-weight: 600;
+  letter-spacing: .1em; text-transform: uppercase;
+  color: var(--muted); padding: 0 2px;
+}
+.card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 12px; overflow: hidden;
+  box-shadow: 0 1px 8px rgba(0,0,0,.08);
+}
+
+/* ── SETTINGS ── */
+.settings-row { display: grid; grid-template-columns: 1fr 1fr 1fr; }
+.sf { padding: 13px 13px 11px; border-right: 1px solid var(--border); display: flex; flex-direction: column; gap: 4px; }
+.sf:last-child { border-right: none; }
+.sf label { font-size: 10px; color: var(--muted); font-weight: 500; white-space: nowrap; }
+.sf .row { display: flex; align-items: baseline; gap: 2px; }
+.sf .row input {
+  border: none; outline: none; background: transparent;
+  font-family: 'DM Sans', sans-serif; font-size: 18px; font-weight: 700;
+  color: var(--ink); width: 100%; min-width: 0; padding: 0;
+  -moz-appearance: textfield;
+}
+.sf .row input::-webkit-inner-spin-button,
+.sf .row input::-webkit-outer-spin-button { -webkit-appearance: none; }
+.sf .row input:focus { color: var(--gold); outline: none; }
+.sf .row .u { font-size: 11px; color: var(--muted); flex-shrink: 0; }
+
+.rer-strip {
+  border-top: 1px solid var(--border); padding: 8px 14px;
+  background: var(--goldL); display: flex;
+  justify-content: space-between; align-items: center;
+  font-size: 11px; color: var(--muted);
+}
+.rer-strip strong { color: var(--amber); font-weight: 600; }
+
+/* ── FOOD ITEMS ── */
+.food-item { border-bottom: 1px solid var(--border); }
+.food-item:last-child { border-bottom: none; }
+.food-head { display: flex; align-items: center; gap: 8px; padding: 11px 13px 8px; }
+.food-emoji { font-size: 18px; flex-shrink: 0; }
+.food-name {
+  flex: 1; min-width: 0; border: none; outline: none; background: transparent;
+  font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600;
+  color: var(--ink); padding: 0;
+}
+.food-name::placeholder { color: var(--border); font-weight: 400; }
+.food-name:focus { color: var(--gold); }
+.food-del {
+  background: none; border: none; cursor: pointer;
+  font-size: 18px; line-height: 1; color: var(--border); padding: 0; flex-shrink: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+.food-del:active { color: var(--red); }
+
+.food-zones { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--border); }
+.zone { padding: 9px 13px 11px; }
+.zone:first-child { border-right: 1px solid var(--border); }
+
+.zone-lbl {
+  font-size: 9px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+  margin-bottom: 6px; display: inline-block; padding: 1px 5px; border-radius: 3px;
+}
+.zone-lbl.rot { background: var(--s3); color: var(--muted); }
+.zone-lbl.hoj { background: var(--goldL); color: var(--amber); }
+
+.porcao-row { display: flex; align-items: center; gap: 3px; }
+.nf {
+  display: flex; align-items: baseline; gap: 2px;
+  background: var(--s2); border: 1.5px solid var(--border);
+  border-radius: 7px; padding: 5px 7px; flex: 1; min-width: 0;
+  transition: border-color .15s;
+}
+.nf:focus-within { border-color: var(--gold); }
+.nf input {
+  border: none; outline: none; background: transparent;
+  font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600;
+  color: var(--ink); width: 100%; text-align: right; min-width: 0;
+  -moz-appearance: textfield;
+}
+.nf input::-webkit-inner-spin-button,
+.nf input::-webkit-outer-spin-button { -webkit-appearance: none; }
+.nf input:focus { color: var(--gold); }
+.nf .u { font-size: 10px; color: var(--muted); flex-shrink: 0; }
+.p-sep { font-size: 10px; color: var(--muted); flex-shrink: 0; padding: 0 1px; }
+.dens-tag { font-size: 10px; color: var(--muted); margin-top: 4px; }
+
+.amount-field {
+  display: flex; align-items: baseline; gap: 3px;
+  background: var(--s2); border: 1.5px solid var(--border);
+  border-radius: 7px; padding: 5px 8px; transition: border-color .15s;
+}
+.amount-field:focus-within { border-color: var(--gold); }
+.amount-field input {
+  border: none; outline: none; background: transparent;
+  font-family: 'DM Serif Display', serif; font-size: 22px;
+  color: var(--ink); width: 100%; text-align: right;
+  -moz-appearance: textfield;
+}
+.amount-field input::-webkit-inner-spin-button,
+.amount-field input::-webkit-outer-spin-button { -webkit-appearance: none; }
+.amount-field input:focus { color: var(--gold); }
+.amount-field .u { font-size: 12px; color: var(--muted); flex-shrink: 0; }
+
+.food-kcal-tag { font-size: 11px; color: var(--muted); margin-top: 4px; min-height: 14px; }
+.food-kcal-tag b { color: var(--amber); }
+
+.chips-row {
+  padding: 10px 13px 12px; display: flex; flex-wrap: wrap; gap: 6px;
+  border-top: 1px solid var(--border);
+}
+.chip {
+  display: flex; align-items: center; gap: 4px;
+  font-size: 12px; font-weight: 500;
+  background: var(--s2); border: 1.5px solid var(--border);
+  border-radius: 99px; padding: 5px 11px;
+  cursor: pointer; color: var(--ink);
+  -webkit-tap-highlight-color: transparent;
+}
+.chip:active { border-color: var(--gold); background: var(--goldL); }
+</style>
+</head>
+<body>
+
+<!-- INSTALL BANNER -->
+<div id="install-banner">
+  <span>🐾 Instalar Hungry Chivas</span>
+  <div style="display:flex;gap:6px;align-items:center;">
+    <button id="install-btn">Instalar</button>
+    <button class="dismiss" id="dismiss-btn">×</button>
+  </div>
+</div>
+
+<!-- OFFLINE TOAST -->
+<div id="offline-toast">📵 Sem conexão — app funcionando offline</div>
+
+<!-- HEADER -->
+<div id="header">
+  <div class="header-inner">
+    <div class="header-brand">
+      <div class="chivas-mark">🐱</div>
+      <div class="header-brand-text">
+        <h1>Hungry Chivas</h1>
+        <p>Alimentação pós-operatória</p>
+      </div>
+    </div>
+    <div class="header-meta">
+      <div class="kcal-num" id="top-target">—</div>
+      <div class="kcal-lbl">kcal / dia</div>
+    </div>
+  </div>
+  <div class="prog-strip">
+    <div class="prog-labels">
+      <span class="eaten" id="prog-eaten">0 kcal</span>
+      <span class="rem" id="prog-rem"></span>
+    </div>
+    <div class="bar-track"><div class="bar-fill" id="bar"></div></div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<div id="footer">
+  <div class="footer-result">
+    <div class="result-title" id="res-title">Suplementação necessária</div>
+    <div id="res-body"><p class="result-msg">Adicione alimentos e preencha a coluna HOJE.</p></div>
+  </div>
+  <div class="footer-actions">
+    <button class="btn" onclick="resetAmounts()">↺ Zerar porções</button>
+    <button class="btn" onclick="resetAll()">⊗ Reiniciar</button>
+  </div>
+</div>
+
+<!-- MAIN SCROLL -->
+<div id="main">
+  <div class="main-inner">
+    <div class="sec-lbl">Configurações do Chivas</div>
+    <div class="card">
+      <div class="settings-row">
+        <div class="sf">
+          <label>Peso</label>
+          <div class="row">
+            <input type="number" id="weight" min="0.1" max="20" step="0.1" value="4" inputmode="decimal">
+            <span class="u">kg</span>
+          </div>
+        </div>
+        <div class="sf">
+          <label>Fator RER</label>
+          <div class="row">
+            <input type="number" id="factor" min="0.5" max="2" step="0.05" value="1.0" inputmode="decimal">
+            <span class="u">×</span>
+          </div>
+        </div>
+        <div class="sf">
+          <label>Meta manual</label>
+          <div class="row">
+            <input type="number" id="manual" min="0" step="1" placeholder="—" inputmode="decimal">
+            <span class="u">kcal</span>
+          </div>
+        </div>
+      </div>
+      <div class="rer-strip">
+        <span>RER = 70 × peso<sup>0.75</sup></span>
+        <strong id="rer-val">—</strong>
+      </div>
+    </div>
+
+    <div class="sec-lbl">O que o Chivas comeu hoje</div>
+    <div class="card">
+      <div id="food-list"></div>
+      <div class="chips-row" id="chips"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+// PWA: MANIFEST inline via blob
+// ═══════════════════════════════════════════════
+(function injectManifest() {
+  // Gera ícone 192x192 via canvas (tuxedo cat look)
+  function makeIcon(size) {
+    const c = document.createElement('canvas');
+    c.width = c.height = size;
+    const ctx = c.getContext('2d');
+    const s = size;
+
+    // fundo preto
+    ctx.fillStyle = '#0F0F0F';
+    ctx.beginPath();
+    ctx.arc(s/2, s/2, s/2, 0, Math.PI*2);
+    ctx.fill();
+
+    // peito branco
+    ctx.fillStyle = '#F8F8F6';
+    ctx.beginPath();
+    ctx.ellipse(s/2, s*0.65, s*0.22, s*0.28, 0, 0, Math.PI*2);
+    ctx.fill();
+
+    // olho esquerdo
+    ctx.fillStyle = '#C8A435';
+    ctx.beginPath();
+    ctx.ellipse(s*0.35, s*0.42, s*0.07, s*0.055, -0.2, 0, Math.PI*2);
+    ctx.fill();
+    // pupila
+    ctx.fillStyle = '#0F0F0F';
+    ctx.beginPath();
+    ctx.ellipse(s*0.35, s*0.42, s*0.025, s*0.04, 0, 0, Math.PI*2);
+    ctx.fill();
+
+    // olho direito
+    ctx.fillStyle = '#C8A435';
+    ctx.beginPath();
+    ctx.ellipse(s*0.65, s*0.42, s*0.07, s*0.055, 0.2, 0, Math.PI*2);
+    ctx.fill();
+    ctx.fillStyle = '#0F0F0F';
+    ctx.beginPath();
+    ctx.ellipse(s*0.65, s*0.42, s*0.025, s*0.04, 0, 0, Math.PI*2);
+    ctx.fill();
+
+    // orelha esquerda
+    ctx.fillStyle = '#0F0F0F';
+    ctx.beginPath();
+    ctx.moveTo(s*0.18, s*0.28);
+    ctx.lineTo(s*0.10, s*0.08);
+    ctx.lineTo(s*0.36, s*0.22);
+    ctx.fill();
+
+    // orelha direita
+    ctx.beginPath();
+    ctx.moveTo(s*0.82, s*0.28);
+    ctx.lineTo(s*0.90, s*0.08);
+    ctx.lineTo(s*0.64, s*0.22);
+    ctx.fill();
+
+    // bigode esquerdo
+    ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+    ctx.lineWidth = s * 0.012;
+    [[s*0.15,s*0.54,s*0.42,s*0.52],[s*0.13,s*0.58,s*0.42,s*0.57],[s*0.14,s*0.63,s*0.42,s*0.62]].forEach(([x1,y1,x2,y2])=>{
+      ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+    });
+    // bigode direito
+    [[s*0.85,s*0.54,s*0.58,s*0.52],[s*0.87,s*0.58,s*0.58,s*0.57],[s*0.86,s*0.63,s*0.58,s*0.62]].forEach(([x1,y1,x2,y2])=>{
+      ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+    });
+
+    return c.toDataURL('image/png');
+  }
+
+  const icon192 = makeIcon(192);
+  const icon512 = makeIcon(512);
+
+  // Apple touch icon
+  const link = document.createElement('link');
+  link.rel = 'apple-touch-icon';
+  link.href = icon192;
+  document.head.appendChild(link);
+
+  // Manifest blob
+  const manifest = {
+    name: 'Hungry Chivas',
+    short_name: 'Chivas',
+    description: 'Calculadora de alimentação pós-operatória',
+    start_url: '.',
+    display: 'standalone',
+    orientation: 'portrait',
+    background_color: '#0F0F0F',
+    theme_color: '#0F0F0F',
+    icons: [
+      { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+      { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+    ]
+  };
+
+  const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+  const mlink = document.createElement('link');
+  mlink.rel = 'manifest';
+  mlink.href = URL.createObjectURL(blob);
+  document.head.appendChild(mlink);
+})();
+
+// ═══════════════════════════════════════════════
+// PWA: SERVICE WORKER inline via blob
+// ═══════════════════════════════════════════════
+(function registerSW() {
+  if (!('serviceWorker' in navigator)) return;
+
+  const swCode = `
+const CACHE = 'hungry-chivas-v1';
+const FONTS = [
+  'https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap'
+];
+
+self.addEventListener('install', e => {
+  e.waitUntil(
+    caches.open(CACHE).then(c => c.addAll(FONTS).catch(()=>{}))
+  );
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', e => {
+  e.waitUntil(
+    caches.keys().then(keys =>
+      Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))
+    )
+  );
+  self.clients.claim();
+});
+
+self.addEventListener('fetch', e => {
+  // cache-first para fontes, network-first para o resto
+  if (e.request.url.includes('fonts.')) {
+    e.respondWith(
+      caches.match(e.request).then(r => r || fetch(e.request).then(res => {
+        const clone = res.clone();
+        caches.open(CACHE).then(c => c.put(e.request, clone));
+        return res;
+      }).catch(() => new Response('')))
+    );
+    return;
+  }
+  // o próprio HTML: network-first, fallback para cache
+  e.respondWith(
+    fetch(e.request).catch(() => caches.match(e.request))
+  );
+});
+`;
+
+  const blob = new Blob([swCode], { type: 'application/javascript' });
+  const swUrl = URL.createObjectURL(blob);
+
+  navigator.serviceWorker.register(swUrl).then(reg => {
+    console.log('[Chivas SW] registrado', reg.scope);
+  }).catch(err => {
+    console.warn('[Chivas SW] falhou (esperado em file://)', err.message);
+  });
+})();
+
+// ═══════════════════════════════════════════════
+// PWA: INSTALL PROMPT
+// ═══════════════════════════════════════════════
+let deferredPrompt = null;
+const banner    = document.getElementById('install-banner');
+const installBtn = document.getElementById('install-btn');
+const dismissBtn = document.getElementById('dismiss-btn');
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  banner.classList.add('show');
+});
+
+installBtn.addEventListener('click', () => {
+  banner.classList.remove('show');
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(() => { deferredPrompt = null; });
+});
+
+dismissBtn.addEventListener('click', () => banner.classList.remove('show'));
+
+window.addEventListener('appinstalled', () => {
+  banner.classList.remove('show');
+  deferredPrompt = null;
+});
+
+// ═══════════════════════════════════════════════
+// PWA: OFFLINE DETECTION
+// ═══════════════════════════════════════════════
+const toast = document.getElementById('offline-toast');
+function showOffline() { toast.classList.add('show'); setTimeout(() => toast.classList.remove('show'), 3000); }
+window.addEventListener('offline',  showOffline);
+window.addEventListener('online',   () => { toast.textContent = '✅ Conexão restaurada'; toast.classList.add('show'); setTimeout(() => toast.classList.remove('show'), 2000); });
+
+// ═══════════════════════════════════════════════
+// PWA: PERSISTÊNCIA com localStorage
+// ═══════════════════════════════════════════════
+function saveState() {
+  try {
+    localStorage.setItem('chivas-foods',  JSON.stringify(foods));
+    localStorage.setItem('chivas-weight', document.getElementById('weight').value);
+    localStorage.setItem('chivas-factor', document.getElementById('factor').value);
+    localStorage.setItem('chivas-manual', document.getElementById('manual').value);
+  } catch(e) {}
+}
+
+function loadState() {
+  try {
+    const w = localStorage.getItem('chivas-weight');
+    const f = localStorage.getItem('chivas-factor');
+    const m = localStorage.getItem('chivas-manual');
+    const fd = localStorage.getItem('chivas-foods');
+    if (w) document.getElementById('weight').value = w;
+    if (f) document.getElementById('factor').value = f;
+    if (m) document.getElementById('manual').value = m;
+    if (fd) {
+      foods = JSON.parse(fd);
+      nid = foods.length ? Math.max(...foods.map(x=>x.id)) + 1 : 1;
+    }
+  } catch(e) {}
+}
+
+// ═══════════════════════════════════════════════
+// APP LOGIC
+// ═══════════════════════════════════════════════
+const PRESETS = [
+  { emoji:'🥫', name:'Ração AD',   kcalP:100, gP:100 },
+  { emoji:'🟤', name:'Ração Seca', kcalP:300, gP:100 },
+  { emoji:'🍡', name:'Churu',      kcalP:5.6,  gP:14  },
+  { emoji:'🥩', name:'Sachê',      kcalP:200, gP:120 },
+];
+
+let foods = [], nid = 1;
+
+function fitLayout() {
+  // ajusta o banner do topo se visível
+  const bannerH = banner.classList.contains('show') ? banner.offsetHeight : 0;
+  const hh = document.getElementById('header').offsetHeight + bannerH;
+  const fh = document.getElementById('footer').offsetHeight;
+  const m  = document.getElementById('main');
+  m.style.top    = (document.getElementById('header').offsetHeight + bannerH) + 'px';
+  m.style.bottom = fh + 'px';
+}
+
+const kpg = f => f.gP > 0 && f.kcalP > 0 ? f.kcalP / f.gP : 0;
+const rer  = w => 70 * Math.pow(Math.max(+w || 4, 0.1), 0.75);
+
+function getTarget() {
+  const m = parseFloat(document.getElementById('manual').value);
+  if (m > 0) return m;
+  const w = parseFloat(document.getElementById('weight').value) || 4;
+  const f = parseFloat(document.getElementById('factor').value) || 1;
+  return rer(w) * f;
+}
+
+const totalKcal = () => foods.reduce((s, f) => s + f.amountG * kpg(f), 0);
+
+function addFood(p) {
+  foods.push({ id: nid++, emoji: p.emoji, name: p.name, kcalP: p.kcalP, gP: p.gP, amountG: 0 });
+  renderList(); recalc(); saveState();
+}
+function addCustom() {
+  foods.push({ id: nid++, emoji:'🍽️', name:'Personalizado', kcalP:100, gP:100, amountG:0 });
+  renderList(); recalc(); saveState();
+}
+function delFood(id) {
+  foods = foods.filter(f => f.id !== id);
+  renderList(); recalc(); saveState();
+}
+
+function upd(id, field, raw) {
+  const f = foods.find(x => x.id === id);
+  if (!f) return;
+  if (field === 'name') { f.name = raw; }
+  else { const v = parseFloat(raw); f[field] = isNaN(v) ? 0 : v; }
+  const k = kpg(f);
+  const el = document.getElementById('badge-' + id);
+  if (el) { const ate = f.amountG * k; el.innerHTML = ate > 0 ? `<b>${ate.toFixed(1)} kcal</b>` : ''; }
+  const de = document.getElementById('dens-' + id);
+  if (de) de.textContent = k > 0 ? k.toFixed(3) + ' kcal/g' : '';
+  recalc(); saveState();
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function renderList() {
+  const el = document.getElementById('food-list');
+  if (!foods.length) {
+    el.innerHTML = '<div style="padding:18px 16px;font-size:13px;color:var(--muted);text-align:center;">Toque nos botões abaixo ↓</div>';
+    return;
+  }
+  el.innerHTML = foods.map(f => {
+    const k = kpg(f), ate = f.amountG * k;
+    return `<div class="food-item" data-id="${f.id}">
+      <div class="food-head">
+        <span class="food-emoji">${f.emoji}</span>
+        <input class="food-name" type="text" value="${esc(f.name)}" placeholder="Nome"
+          oninput="upd(${f.id},'name',this.value)">
+        <button class="food-del" onclick="delFood(${f.id})">×</button>
+      </div>
+      <div class="food-zones">
+        <div class="zone">
+          <span class="zone-lbl rot">Rótulo</span>
+          <div class="porcao-row">
+            <div class="nf">
+              <input type="number" min="0" step="0.1" value="${f.kcalP}" inputmode="decimal"
+                oninput="upd(${f.id},'kcalP',this.value)">
+              <span class="u">kcal</span>
+            </div>
+            <span class="p-sep">/</span>
+            <div class="nf">
+              <input type="number" min="0.1" step="0.1" value="${f.gP}" inputmode="decimal"
+                oninput="upd(${f.id},'gP',this.value)">
+              <span class="u">g</span>
+            </div>
+          </div>
+          <div class="dens-tag" id="dens-${f.id}">${k > 0 ? k.toFixed(3) + ' kcal/g' : ''}</div>
+        </div>
+        <div class="zone">
+          <span class="zone-lbl hoj">Hoje</span>
+          <div class="amount-field">
+            <input type="number" min="0" step="0.5" value="${f.amountG || ''}" placeholder="0" inputmode="decimal"
+              oninput="upd(${f.id},'amountG',this.value)">
+            <span class="u">g</span>
+          </div>
+          <div class="food-kcal-tag" id="badge-${f.id}">${ate > 0 ? `<b>${ate.toFixed(1)} kcal</b>` : ''}</div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderChips() {
+  document.getElementById('chips').innerHTML =
+    PRESETS.map(p => `<button class="chip" onclick='addFood(${JSON.stringify(p)})'>${p.emoji} ${p.name}</button>`).join('') +
+    `<button class="chip" onclick="addCustom()">＋ Personalizado</button>`;
+}
+
+function recalc() {
+  const target = getTarget(), eaten = totalKcal(), rem = target - eaten;
+  const pct = target > 0 ? Math.min(eaten / target * 100, 100) : 0;
+
+  document.getElementById('top-target').textContent = target.toFixed(0);
+  document.getElementById('prog-eaten').textContent = eaten.toFixed(0) + ' kcal';
+  document.getElementById('prog-rem').textContent =
+    rem > 0.5 ? rem.toFixed(0) + ' faltam' : rem < -0.5 ? Math.abs(rem).toFixed(0) + ' excesso' : '✓ meta';
+
+  const bar = document.getElementById('bar');
+  bar.style.width = pct.toFixed(1) + '%';
+  bar.className = 'bar-fill' + (eaten > target*1.01 ? ' over' : pct >= 75 ? ' near' : '');
+
+  const w = parseFloat(document.getElementById('weight').value) || 4;
+  const fac = parseFloat(document.getElementById('factor').value) || 1;
+  const usingManual = document.getElementById('manual').value.trim() !== '' && parseFloat(document.getElementById('manual').value) > 0;
+  document.getElementById('rer-val').textContent = usingManual
+    ? `${target.toFixed(0)} kcal (manual)`
+    : `${rer(w).toFixed(0)} × ${fac} = ${target.toFixed(0)} kcal`;
+
+  renderFooter(target, eaten, rem);
+  fitLayout();
+}
+
+function renderFooter(target, eaten, rem) {
+  const titleEl = document.getElementById('res-title');
+  const bodyEl  = document.getElementById('res-body');
+  const hasAny  = foods.length > 0;
+  const hasData = foods.some(f => f.amountG > 0);
+
+  if (!hasAny) {
+    titleEl.className = 'result-title';
+    titleEl.textContent = 'Suplementação necessária';
+    bodyEl.innerHTML = '<p class="result-msg">Adicione alimentos acima.</p>';
+    return;
+  }
+  if (!hasData) {
+    titleEl.className = 'result-title';
+    titleEl.textContent = `Meta: ${target.toFixed(0)} kcal`;
+    bodyEl.innerHTML = '<p class="result-msg">Preencha a coluna <b style="color:var(--gold)">Hoje</b> em cada alimento.</p>';
+    return;
+  }
+  if (eaten >= target * 0.99) {
+    const exc = eaten - target;
+    titleEl.className = exc > 1 ? 'result-title red' : 'result-title ok';
+    titleEl.textContent = exc > 1 ? `✓ Meta — ${exc.toFixed(0)} kcal de excesso` : '✓ Meta atingida!';
+    bodyEl.innerHTML = exc > 1
+      ? `<p class="result-msg">O Chivas ultrapassou em <b style="color:#E86050">${exc.toFixed(0)} kcal</b>.</p>`
+      : `<p class="result-msg">Perfeito — meta calórica do dia atingida. 🐾</p>`;
+    return;
+  }
+
+  const isAlmost = rem < target * 0.08;
+  titleEl.className = isAlmost ? 'result-title amber' : 'result-title ok';
+  titleEl.textContent = `Faltam ${rem.toFixed(0)} kcal${isAlmost ? ' — quase lá!' : ''}`;
+
+  const comps = foods.filter(f => kpg(f) > 0).map(f => {
+    const k = kpg(f), gn = rem / k, po = gn / f.gP;
+    return { f, gn, po, kc: gn * k };
+  });
+
+  if (!comps.length) {
+    bodyEl.innerHTML = '<p class="result-msg">Configure kcal/porção nos alimentos.</p>';
+    return;
+  }
+
+  const cls = isAlmost ? 'comp-item amber' : 'comp-item';
+  bodyEl.innerHTML = `<div class="comp-list">` +
+    comps.map((c, i) =>
+      (i > 0 ? '<div class="comp-or">ou</div>' : '') +
+      `<div class="${cls}">
+        <div class="comp-left">
+          <span class="comp-emoji">${c.f.emoji}</span>
+          <span class="comp-name">${esc(c.f.name)}</span>
+        </div>
+        <div class="comp-right">
+          <div class="comp-g">${c.gn.toFixed(1)}<span class="gu"> g</span></div>
+          <div class="comp-sub">${c.po.toFixed(1)}× ${c.f.gP}g · ${c.kc.toFixed(0)} kcal</div>
+        </div>
+      </div>`
+    ).join('') + `</div>`;
+}
+
+function resetAmounts() { foods.forEach(f => f.amountG = 0); renderList(); recalc(); saveState(); }
+function resetAll() {
+  foods = [];
+  document.getElementById('weight').value = 4;
+  document.getElementById('factor').value = '1.0';
+  document.getElementById('manual').value = '';
+  renderList(); recalc(); saveState();
+}
+
+['weight','factor','manual'].forEach(id =>
+  document.getElementById(id).addEventListener('input', () => { recalc(); saveState(); }));
+window.addEventListener('resize', fitLayout);
+window.addEventListener('orientationchange', () => setTimeout(fitLayout, 200));
+
+renderChips();
+loadState();
+if (!foods.length) { addFood(PRESETS[0]); addFood(PRESETS[2]); }
+else { renderList(); }
+fitLayout();
+recalc();
+</script>
+</body>
+</html>
